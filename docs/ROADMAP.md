@@ -38,6 +38,27 @@ Make DevKit straightforward to install and call from any project directory, with
 - [x] Keep the core installation and command workflows free of mandatory AI services, API keys, or paid subscriptions.
 - [ ] Publish only after the core commands have completed disposable-repository validation and release checks.
 
+### Validation evidence and release gate
+
+The ZeroTrace smoke test confirms that the local CLI loads, reports its version,
+handles `start --json` outside Git, performs a read-only `audit --json`,
+previews initialization without writing, and runs project-local static checks.
+The disposable todo repository validation now also covers `init`, `start`,
+`audit`, `verify`, `commit`, `sync`, PR preparation, and the local Git push
+fallback. That completes the disposable-repository portion of this gate, but
+not the release checks.
+
+Before marking the publish item complete, validate the release candidate in a
+disposable repository that includes a package manifest and Git history:
+
+- exercise every core command, including the confirmation and safe-cancellation
+  paths for `commit`, `pr`, and `sync`;
+- verify the packed artifact and install it globally in a fresh terminal;
+- confirm `devkit --help`, `devkit --version`, and the documented first-run flow
+  work without repository internals or hidden setup;
+- run the repository test, syntax, documentation, and package/release checks;
+- record the exact version and validation results before publishing.
+
 The goal is one easy entry point in the terminal, with transparent behavior and no hidden setup. Installation should be simple, but users should still understand where DevKit operates and what a command will change.
 
 ## Future product direction: Technical Debt Resolver
