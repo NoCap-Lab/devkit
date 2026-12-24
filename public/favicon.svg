@@ -2,5 +2,5 @@
   <title id="title">DevKit</title>
   <desc id="desc">A dark square icon with an orange D-shaped mark.</desc>
   <rect width="64" height="64" rx="14" fill="#09090b"/>
-  <path d="M18 14h13.5C43.4 14 52 21.4 52 32s-8.6 18-20.5 18H18V14Zm12.5 27.5c6.2 0 10.5-3.4 10.5-9.5s-4.3-9.5-10.5-9.5h-3v19h3Z" fill="#f97316"/>
+  <path d="M18 14h13.5C43.4 14 52 21.4 52 32s-8.6 18-20.5 18H18V14Zm12.5 27.5c6.2 0 10.5-3.4 10.5-9.5s-4.3-9.5-10.5-9.5h-3v19h3Z" fill="#FFEAF2"/>
 </svg>
