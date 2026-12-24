@@ -12,7 +12,7 @@ const DOCS_DIR = path.join(ROOT_DIR, 'docs');
 const SITE_DIR = path.join(ROOT_DIR, '_site');
 const BUILD_SCRIPT = path.join(ROOT_DIR, 'scripts', 'build-docs.js');
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = '0.0.0.0';
+const HOST = process.env.HOST || '127.0.0.1';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -115,6 +115,7 @@ const CLI_HTML = `<!doctype html>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>devkit runner</title>
   <meta name="description" content="Run non-interactive @nocap-lab/devkit commands locally.">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/style.css">
   <script>
     (() => {
@@ -274,6 +275,16 @@ const server = http.createServer(async (req, res) => {
   }
 
   return serveStatic(pathname, res);
+});
+
+server.on('error', (error) => {
+  if (error.code === 'EADDRINUSE') {
+    console.error(`Could not start DevKit server: ${HOST}:${PORT} is already in use. Set PORT to use another port.`);
+    process.exitCode = 1;
+    return;
+  }
+  console.error(`Could not start DevKit server: ${error.message}`);
+  process.exitCode = 1;
 });
 
 server.listen(PORT, HOST, () => {
