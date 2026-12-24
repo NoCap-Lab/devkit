@@ -1974,6 +1974,7 @@ function renderPageHtml({ page, pages, bodyHtml, headings }) {
   const rootPrefix = path.posix.dirname(page.output) === '.' ? '' : '../'.repeat(path.posix.dirname(page.output).split('/').length);
   const styleHref = `${rootPrefix}assets/style.css`;
   const scriptHref = `${rootPrefix}assets/app.js`;
+  const faviconHref = `${rootPrefix}assets/favicon.svg`;
   const searchHref = `${rootPrefix}search-index.json`;
   const homeHref = relativeHref(page.output, 'index.html');
 
@@ -2030,6 +2031,7 @@ ${bodyHtml}
   <meta property="og:title" content="${escapeHtml(pageTitle)}" />
   <meta property="og:description" content="${escapeHtml(page.summary)}" />
   <meta property="og:type" content="website" />
+  <link rel="icon" href="${escapeHtml(faviconHref)}" type="image/svg+xml" />
   <link rel="stylesheet" href="${escapeHtml(styleHref)}" />
   <script>
     (() => {
@@ -2110,6 +2112,7 @@ function renderNotFoundPage(pages) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Page not found — DevKit Handbook</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="assets/style.css" />
   <script>
     (() => {
@@ -2225,6 +2228,7 @@ async function build() {
   await fs.writeFile(path.join(OUT_DIR, '.nojekyll'), '');
   await fs.writeFile(path.join(OUT_DIR, 'assets', 'style.css'), renderStylesheet(), 'utf8');
   await fs.writeFile(path.join(OUT_DIR, 'assets', 'app.js'), renderClientScript(), 'utf8');
+  await fs.copyFile(path.join(ROOT_DIR, 'public', 'favicon.svg'), path.join(OUT_DIR, 'assets', 'favicon.svg'));
 
   for (const { page, bodyHtml, headings } of rendered) {
     const fullPath = path.join(OUT_DIR, page.output);

@@ -1,5 +1,6 @@
 node_modules/
 coverage/
 _site/
+.aistudio/
 .DS_Store
 *.log
