@@ -31,24 +31,24 @@ This roadmap describes possible documentation improvements. It is not a promise 
 Make DevKit straightforward to install and call from any project directory, without requiring users to clone the repository or understand its internals first.
 
 - [x] Prepare package metadata, executable entry point, and release configuration for npm distribution.
-- [ ] Support a simple global installation flow (for example, `npm install -g @nocap-lab/devkit`) and verify the `devkit` command works in a fresh terminal after publishing.
+- [x] Support a simple global installation flow (`npm install -g @nocap-lab/devkit`) and verify the `devkit` command works in a fresh terminal after publishing.
 - [x] Document prerequisites, installation, PATH troubleshooting, updating, and uninstalling in plain language.
 - [x] Provide a clear first-run path through `devkit --help` and the existing project commands.
 - [x] Explain what each command inspects or changes, what success and failure look like, and what users can do next.
 - [x] Keep the core installation and command workflows free of mandatory AI services, API keys, or paid subscriptions.
-- [ ] Publish only after the core commands have completed disposable-repository validation and release checks.
+- [x] Publish only after the core commands have completed disposable-repository validation and release checks.
 
 ### Validation evidence and release gate
 
 The ZeroTrace smoke test confirms that the local CLI loads, reports its version,
 handles `start --json` outside Git, performs a read-only `audit --json`,
 previews initialization without writing, and runs project-local static checks.
-The disposable todo repository validation now also covers `init`, `start`,
-`audit`, `verify`, `commit`, `sync`, PR preparation, and the local Git push
-fallback. That completes the disposable-repository portion of this gate, but
-not the release checks.
+The disposable todo repository validation covers `init`, `start`, `audit`,
+`verify`, `commit`, `sync`, PR preparation, and the local Git push fallback.
+The release checks also passed, and `@nocap-lab/devkit@0.1.0` is published
+publicly on npm.
 
-Before marking the publish item complete, validate the release candidate in a
+The release candidate was validated in a
 disposable repository that includes a package manifest and Git history:
 
 - exercise every core command, including the confirmation and safe-cancellation
@@ -58,6 +58,9 @@ disposable repository that includes a package manifest and Git history:
   work without repository internals or hidden setup;
 - run the repository test, syntax, documentation, and package/release checks;
 - record the exact version and validation results before publishing.
+
+Release result: `@nocap-lab/devkit@0.1.0` is the current public `latest`
+package. The documented install command is `npm install -g @nocap-lab/devkit`.
 
 The goal is one easy entry point in the terminal, with transparent behavior and no hidden setup. Installation should be simple, but users should still understand where DevKit operates and what a command will change.
 

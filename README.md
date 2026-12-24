@@ -29,21 +29,21 @@ The [DevKit Handbook](docs/README.md) explains the project's philosophy, getting
 
 ## Install
 
-Requires Node.js 20 or newer. Install globally from GitHub so `devkit` works from any project directory:
+Requires Node.js 20 or newer. Install the public npm package globally so `devkit` works from any project directory:
 
 ```sh
-npm install -g github:NoCap-Lab/devkit
+npm install -g @nocap-lab/devkit
 ```
 
 Or try it once without installing globally:
 
 ```sh
-npx github:NoCap-Lab/devkit --help
+npx @nocap-lab/devkit --help
 ```
 
 Verify the install in a fresh terminal with `devkit --version` and `devkit --help`. For local `npm link` setup, PATH troubleshooting, updating, and uninstalling, see [docs/INSTALL.md](docs/INSTALL.md).
 
-> **Note:** The npm package name is `@nocap-lab/devkit` (not the unrelated unscoped `devkit-cli` package on npm). Until the first npm release is published, use the GitHub install command above.
+> **Note:** The published npm package name is `@nocap-lab/devkit` (not the unrelated unscoped `devkit-cli` package on npm). Install from GitHub only when you intentionally need the latest repository source.
 
 ## Initialize a project
 

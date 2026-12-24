@@ -13,26 +13,36 @@ Install DevKit once so you can run `devkit` from any project directory in your t
 - **Git** for `devkit start` (Git info and branch creation), `devkit commit`, `devkit pr`, and `devkit sync`.
 - **GitHub CLI (`gh`)** *(optional)* — only needed if you want `devkit start` or `devkit pr` to read or open pull requests directly on GitHub.
 
-## Install from GitHub (available now)
+## Install from npm (recommended)
+
+The public package is published as `@nocap-lab/devkit`:
+
+```sh
+npm install -g @nocap-lab/devkit
+```
+
+The scoped name is intentional. The unscoped `devkit-cli` package on npm is unrelated.
+
+## Install from GitHub source (contributors)
+
+Use the GitHub install when you are intentionally testing unreleased repository changes:
 
 ```sh
 npm install -g github:NoCap-Lab/devkit
 ```
-
-> **Note about npm package name:** This project uses the scoped package name **`@nocap-lab/devkit`** (the unscoped `devkit-cli` on npm belongs to an unrelated project). Until the first release is published to npm, install directly from GitHub with the command above. Once published, you can also install with `npm install -g @nocap-lab/devkit`.
 
 ## Try it without installing globally
 
 If you want to inspect DevKit once before installing it globally:
 
 ```sh
-npx github:NoCap-Lab/devkit --help
+npx @nocap-lab/devkit --help
 ```
 
 To run it inside a project folder without installing:
 
 ```sh
-npx github:NoCap-Lab/devkit init --dry-run
+npx @nocap-lab/devkit init --dry-run
 ```
 
 ## Install from a local clone (contributors)
@@ -118,7 +128,7 @@ If your terminal cannot find `devkit` after installing:
 
    ```powershell
    npm uninstall -g devkit-cli
-   npm install -g github:NoCap-Lab/devkit
+   npm install -g @nocap-lab/devkit
    ```
 
    The generated `devkit.cmd` should point to
@@ -127,11 +137,13 @@ If your terminal cannot find `devkit` after installing:
 
 ## Update DevKit
 
-Re-run the GitHub global install command to pull the latest version:
+Re-run the npm global install command to pull the latest published version:
 
 ```sh
-npm install -g github:NoCap-Lab/devkit
+npm install -g @nocap-lab/devkit
 ```
+
+For unreleased repository changes, use the GitHub source install shown above.
 
 ## Uninstall DevKit
 
