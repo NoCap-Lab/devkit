@@ -98,11 +98,32 @@ If your terminal cannot find `devkit` after installing:
      export PATH="$(npm prefix -g)/bin:$PATH"
      ```
 
-   - **Windows (PowerShell):** Check that the folder printed by `npm prefix -g` is listed under your User environment `Path`.
+   - **Windows (PowerShell):** Check that the folder printed by `npm prefix -g` is listed under your User environment `Path`. If it is missing, add it once:
+
+     ```powershell
+     $npmBin = npm prefix -g
+     $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+     [Environment]::SetEnvironmentVariable('Path', "$userPath;$npmBin", 'User')
+     ```
+
+     Close and reopen PowerShell after changing the User `Path`. Existing
+     terminals keep their old environment snapshot.
 4. **Check which `devkit` is resolved:**
    - macOS / Linux: `which devkit`
    - Windows: `where devkit`
-5. **Avoid `sudo` with npm global installs.** If you hit permission errors on macOS or Linux, use a Node version manager (`nvm`, `fnm`, or `volta`) or configure a user-writable npm prefix instead of running `sudo npm install -g`.
+5. **Repair a stale Windows shim:** If `where devkit` finds a shim but running
+   it reports that `node_modules\\devkit-cli\\bin\\devkit.js` cannot be found,
+   an old unrelated unscoped package left a stale command behind. Remove the
+   stale package and reinstall the scoped DevKit package:
+
+   ```powershell
+   npm uninstall -g devkit-cli
+   npm install -g github:NoCap-Lab/devkit
+   ```
+
+   The generated `devkit.cmd` should point to
+   `node_modules\\@nocap-lab\\devkit\\bin\\devkit.js`.
+6. **Avoid `sudo` with npm global installs.** If you hit permission errors on macOS or Linux, use a Node version manager (`nvm`, `fnm`, or `volta`) or configure a user-writable npm prefix instead of running `sudo npm install -g`.
 
 ## Update DevKit
 
