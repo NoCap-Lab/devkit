@@ -8,6 +8,23 @@ DevKit is a command-line toolkit for repeatable development workflows. Its avail
 
 It does not write your application for you. It helps you check and manage the work you do, whether that work came from you, a teammate, or an AI coding tool.
 
+## DevKit in 30 seconds
+
+DevKit is a lightweight command-line toolkit for everyday development workflows. It helps you understand your project, configure checks, inspect technical debt, and handle common Git tasks—without requiring AI services or API keys.
+
+| Command | What it does |
+| --- | --- |
+| `devkit start` | Get a quick overview of your project, Git status, and available pull request context. |
+| `devkit init` | Generate an editable DevKit configuration for your project. |
+| `devkit verify` | Run the quality checks configured for your project. |
+| `devkit audit` | Inspect project structure, dependencies, and potential technical debt. |
+| `devkit commit` | Review and stage changes, then create a Git commit interactively. |
+| `devkit pr` | Prepare a pull request and submit it after confirmation. |
+| `devkit sync` | Fetch from origin and safely fast-forward your local base branch. |
+
+DevKit automates repetitive work while keeping important decisions in your hands.
+
+
 ## What you need
 
 For the current CLI:
