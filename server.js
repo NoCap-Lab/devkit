@@ -32,6 +32,8 @@ const ALLOWED_COMMANDS = {
   version: ['--version'],
   start: ['start', '--json'],
   'init-dry-run': ['init', '--dry-run'],
+  'prepare-dry-run': ['prepare', '--dry-run'],
+  'prepare-json': ['prepare', '--json'],
   verify: ['verify', '--json'],
   audit: ['audit', '--json'],
 };
@@ -146,6 +148,8 @@ const CLI_HTML = `<!doctype html>
         <button type="button" class="copy-btn" data-cmd="version">devkit --version</button>
         <button type="button" class="copy-btn" data-cmd="start">devkit start --json</button>
         <button type="button" class="copy-btn" data-cmd="init-dry-run">devkit init --dry-run</button>
+        <button type="button" class="copy-btn" data-cmd="prepare-dry-run">devkit prepare --dry-run</button>
+        <button type="button" class="copy-btn" data-cmd="prepare-json">devkit prepare --json</button>
         <button type="button" class="copy-btn" data-cmd="verify">devkit verify --json</button>
         <button type="button" class="copy-btn" data-cmd="audit">devkit audit --json</button>
       </div>
