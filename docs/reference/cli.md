@@ -14,6 +14,7 @@ devkit <command> [options]
 | --- | --- | --- |
 | `--help` | `-h`, `help` | Print general usage, commands, options, and quick-start steps. |
 | `--version` | `-v`, `version` | Print the installed version from `package.json` (for example, `devkit 0.1.0`). |
+| `--interactive` | `-i`, `shell` | Launch an optional interactive DevKit session that stays open until you type `exit` or `quit`. |
 
 Append `-h` or `--help` to any command to print its command-specific help and exit with code `0`.
 
@@ -22,13 +23,14 @@ Append `-h` or `--help` to any command to print its command-specific help and ex
 | Command | Options | Interactive | Git | `gh` CLI | `devkit.config.mjs` |
 | --- | --- | --- | --- | --- | --- |
 | `init` | `--dry-run`, `--help` | No | No | No | Creates (never overwrites) |
-| `prepare` | `--dry-run`, `--apply`, `--json`, `--pack <name>`, `--help` | Optional | Optional | No | Optional |
+| `prepare` | `--dry-run`, `--diff`, `--apply`, `--json`, `--pack <name>`, `--help` | Optional | Optional | No | Optional |
 | `start` | `--json`, `--help` | Optional | Optional | Optional | Not used |
 | `verify` | `--json`, `--sequential`, `--help` | No | No | No | Required |
-| `audit` | `--json`, `--help` | No | No | No | Optional |
+| `audit` | `--json`, `--fix`, `--help` | Optional | No | No | Optional |
 | `commit` | `--help` | Required | Required | No | Optional |
 | `pr` | `--help` | Required | Required | Optional | Optional |
 | `sync` | `--help` | No | Required | No | Optional |
+| `shell` | `-i`, `--interactive`, `--help` | Required | Optional | Optional | Optional |
 
 ## Exit codes
 
@@ -81,7 +83,7 @@ devkit init [--dry-run]
 Inspect the repository and preview portable plain-Markdown skill templates under `.agents/skills/`. Existing files are never overwritten, and Git is never initialized automatically.
 
 ```sh
-devkit prepare [--dry-run] [--apply] [--json] [--pack <name>]
+devkit prepare [--dry-run] [--diff] [--apply] [--json] [--pack <name>]
 ```
 
 ### Options
@@ -89,8 +91,9 @@ devkit prepare [--dry-run] [--apply] [--json] [--pack <name>]
 | Option | Description |
 | --- | --- |
 | `--dry-run` | Print detection results and the file plan without writing files. |
+| `--diff` | Print unified diffs between locally modified (`skip-modified`) files and the current templates without writing files. |
 | `--apply` | Write planned new files without an interactive confirmation prompt. |
-| `--json` | Print detection results and the file plan as JSON (never writes files). |
+| `--json` | Print detection results and the file plan as JSON (never writes files; includes `diff` fields when combined with `--diff`). |
 | `--pack <name>` | Template pack to plan: `general`, `accessibility`, or `all` (default: `all`). |
 | `-h`, `--help` | Print help for `prepare`. |
 
@@ -241,20 +244,22 @@ devkit verify [--json] [--sequential]
 Run the read-only Technical Debt Resolver v1 against the current project. It inventories manifests, scripts, configs, and environment variable **names only** (never values), traces relative imports, `tsconfig.json` / `jsconfig.json` path aliases, and declared dependencies, and prints evidence-based findings plus a prioritized remediation plan.
 
 ```bash
-devkit audit [--json]
+devkit audit [--json] [--fix]
 ```
 
 ### Options
 
 | Flag | Effect |
 | --- | --- |
-| `--json` | Print the full audit report as machine-readable JSON |
+| `--json` | Print the full audit report as machine-readable JSON (never writes files) |
+| `--fix` | Preview safe deterministic fixes (starting with undocumented env key names in `.env.example`), ask `[y/N]` before writing, and run `devkit verify` automatically when `devkit.config.mjs` exists |
 | `-h`, `--help` | Print `audit` help and exit `0` |
 
 ### Safety guarantees
 
-- Strictly **read-only**: never edits, creates, deletes, or reorganizes files.
-- Never prints secret values from `.env` files — only extracts key names and warns if a non-example `.env` file is missing from `.gitignore`.
+- **Read-only by default:** Without `--fix`, `devkit audit` never edits, creates, deletes, or reorganizes files.
+- **Preview & confirm (`--fix`):** Non-interactive runs (or `--fix --json`) print the proposed diff/plan and exit `0` without writing. Interactive runs require explicit `[y/N]` confirmation before applying edits, then run `devkit verify` automatically when configured.
+- **Never leaks secrets:** Never prints or writes secret values from `.env` files — only extracts key names (appending `KEY=` lines with blank values) and warns if a non-example `.env` file is missing from `.gitignore`.
 - Respects default exclusions (`node_modules`, `.git`, `dist`, `build`, `_site`, `.next`, `coverage`, caches) and basic `.gitignore` rules, and skips symlinks.
 - Static tracing does not evaluate runtime expressions or virtual bundler modules; uncertain findings are labeled `needs-review` rather than asserted as defects.
 
@@ -276,7 +281,9 @@ Top-level JSON output (`--json`):
 }
 ```
 
-Exit code is `0` when the audit completes cleanly (even when findings are reported), `1` on unexpected runtime failure, and `2` on unknown options.
+When `--fix --json` is passed, `mode` is `"fix-preview"` and `fixes` lists the proposed fix items (`applied: false`, `diff`, `filePath`, `summary`) without modifying disk.
+
+Exit code is `0` when the audit (and any confirmed `--fix` + `devkit verify` run) completes cleanly, `1` on runtime failure or if post-fix `devkit verify` checks fail, and `2` on unknown options.
 
 ---
 
@@ -373,6 +380,25 @@ If fast-forwarding fails because histories diverged, `sync` exits `1` without re
 
 ---
 
+## `devkit shell`
+
+Optional interactive DevKit session that keeps running across commands until you type `exit` (or `quit`). Useful when running multiple DevKit workflows in sequence (`start`, `verify`, `audit --fix`, `prepare`, `commit`, `pr`, `sync`) without re-invoking the binary each time.
+
+```sh
+devkit shell
+devkit -i
+devkit --interactive
+```
+
+### Session behavior
+
+- Requires an interactive TTY (`stdin.isTTY && stdout.isTTY`); otherwise exits `2`.
+- Accepts any DevKit command with flags (with or without a leading `devkit ` prefix) or numbered shortcuts `1`–`9`.
+- Subcommand failures or non-zero exit codes print their status and keep the session open.
+- Built-in session commands: `help` (`?`), `clear`, and `exit` (`quit`, `q`).
+
+---
+
 ## Programmatic module exports
 
 DevKit is designed as a CLI first, but its internal command modules can also be imported in Node.js 20+ (used by the test suite and automation):
@@ -383,11 +409,13 @@ DevKit is designed as a CLI first, but its internal command modules can also be 
 | `src/lib/config.js` | `loadConfig(cwd)` | Loads and validates `devkit.config.mjs`. Returns normalized config object. |
 | `src/lib/docs.js` | `DOC_LINKS`, `docsUrl(key)`, `formatDocHint(key)`, `docKeyForCheckFailure(result)` | Resolves canonical Error Reference and handbook URLs (respects `DEVKIT_DOCS_URL`). |
 | `src/commands/init.js` | `runInit(options)` | `{ cwd, dryRun, stdout }` |
+| `src/commands/prepare.js` | `runPrepare(options)` | `{ cwd, dryRun, diff, apply, json, pack, interactive, stdin, stdout, stderr }` |
 | `src/commands/start.js` | `runStart(options)` | `{ cwd, json, interactive, stdin, stdout, stderr }` |
-| `src/commands/verify.js` | `runVerify(options)` | `{ cwd, json, sequential }` |
-| `src/commands/audit.js` | `runAudit(options)` | `{ cwd, json, maxFiles, stdout }` |
+| `src/commands/verify.js` | `runVerify(options)` | `{ cwd, json, sequential, stdout, stderr }` |
+| `src/commands/audit.js` | `runAudit(options)` | `{ cwd, json, fix, maxFiles, interactive, stdin, stdout, stderr }` |
 | `src/commands/commit.js` | `runCommit(options)` | `{ cwd, interactive, stdin, stdout, stderr }` |
 | `src/commands/pr.js` | `runPr(options)` | `{ cwd, interactive, stdin, stdout, stderr, commandRunner }` |
 | `src/commands/sync.js` | `runSync(options)` | `{ cwd, stdout, stderr, commandRunner }` |
+| `src/commands/shell.js` | `runShell(options)` | `{ cwd, interactive, stdin, stdout, stderr, commandRunner }` |
 
 See [Configuration Reference](config.md) for all `devkit.config.mjs` options and [Error Reference](errors.md) for direct troubleshooting anchors.

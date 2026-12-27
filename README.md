@@ -17,12 +17,14 @@ A lightweight, portable command-line toolkit for everyday development workflows.
 | Command | Status | Purpose |
 | --- | --- | --- |
 | `devkit init` | Available | Create an editable DevKit configuration from the current project |
-| `devkit prepare` | Available | Preview and add portable `.agents/skills/` Markdown templates without overwriting local edits |
+| `devkit prepare` | Available | Preview, diff (`--diff`), and add portable `.agents/skills/` Markdown templates without overwriting local edits |
 | `devkit verify` | Available | Run configured local quality checks |
+| `devkit audit` | Available | Inspect structure, traces, and debt (read-only by default; `--fix` previews safe fixes + runs `verify`) |
 | `devkit start` | Available | Show a project briefing, Git status, and optional PR awareness; offer task-branch creation |
 | `devkit commit` | Available | Review changes, choose files to stage, and create a conventional commit |
 | `devkit pr` | Available | Inspect a branch, prepare a templated PR, and submit it after confirmation |
 | `devkit sync` | Available | Fetch origin and safely fast-forward the local base branch |
+| `devkit shell` | Available | Optional interactive session (`-i`, `--interactive`) that stays open until `exit` |
 
 ## Documentation
 
@@ -169,7 +171,7 @@ Checks run locally on your machine. They do not consume GitHub Actions minutes o
 
 ## Status
 
-Early development. Project initialization, local verification, project briefing, guided commits, guided pull requests, and safe branch synchronization are available.
+Active development (`0.3.0`). Project initialization, repository preparation (`--diff`), local verification, project auditing (`--fix`), guided commits, guided pull requests, safe branch synchronization, and optional interactive shell mode (`devkit shell`) are available.
 
 ## License
 

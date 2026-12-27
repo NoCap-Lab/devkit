@@ -208,3 +208,65 @@ test('filters templates by --pack and runs cleanly through the CLI binary', asyn
     );
   });
 });
+
+test('shows unified diffs for skip-modified files with --diff without modifying disk', async () => {
+  await withProject(async (cwd) => {
+    await initGit(cwd);
+    const noopOut = { write: () => {} };
+    await runPrepare({ cwd, apply: true, interactive: false, pack: 'general', stdout: noopOut });
+
+    const workflowPath = path.join(cwd, '.agents/skills/repo-workflow/SKILL.md');
+    const original = await fs.readFile(workflowPath, 'utf8');
+    const customContent = `${original.trimEnd()}\n- Local custom team rule\n`;
+    await fs.writeFile(workflowPath, customContent);
+
+    let diffOut = '';
+    const exitCode = await runPrepare({
+      cwd,
+      diff: true,
+      interactive: true,
+      stdout: { write: (chunk) => { diffOut += chunk; } },
+    });
+
+    assert.equal(exitCode, 0);
+    assert.match(diffOut, /DIFF \(local -> current template\)/);
+    assert.match(diffOut, /--- \.agents\/skills\/repo-workflow\/SKILL\.md \(local\)/);
+    assert.match(diffOut, /\+\+\+ \.agents\/skills\/repo-workflow\/SKILL\.md \(template\)/);
+    assert.match(diffOut, /^- ?- Local custom team rule$/m);
+    assert.match(diffOut, /Diff inspection only \(--diff\)\. Existing files were left untouched\./);
+    assert.equal(await fs.readFile(workflowPath, 'utf8'), customContent);
+    await assert.rejects(
+      fs.access(path.join(cwd, '.agents/skills/accessibility-review/SKILL.md')),
+      { code: 'ENOENT' },
+    );
+
+    let jsonOut = '';
+    await runPrepare({
+      cwd,
+      diff: true,
+      json: true,
+      interactive: false,
+      stdout: { write: (chunk) => { jsonOut += chunk; } },
+    });
+    const report = JSON.parse(jsonOut);
+    const modifiedEntry = report.plan.files.find((f) => f.path === '.agents/skills/repo-workflow/SKILL.md');
+    const addEntry = report.plan.files.find((f) => f.path === '.agents/skills/accessibility-review/SKILL.md');
+    assert.equal(modifiedEntry.status, 'skip-modified');
+    assert.match(modifiedEntry.diff, /Local custom team rule/);
+    assert.equal(addEntry.diff, null);
+  });
+});
+
+test('prepare --diff handles zero skip-modified files and rejects --apply + --diff via CLI', async () => {
+  await withProject(async (cwd) => {
+    const result = await execFileAsync(process.execPath, [CLI_PATH, 'prepare', '--diff'], { cwd });
+    assert.match(result.stdout, /No locally modified template files found \(0 skip-modified\)\. Nothing was changed\./);
+    await assert.rejects(fs.access(path.join(cwd, '.agents')), { code: 'ENOENT' });
+
+    await assert.rejects(
+      execFileAsync(process.execPath, [CLI_PATH, 'prepare', '--diff', '--apply'], { cwd }),
+      (error) => error.code === 2,
+    );
+  });
+});
+

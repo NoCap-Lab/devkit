@@ -1,16 +1,12 @@
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import {
+  SUPPORTED_PACKAGE_MANAGERS,
+  fileExists,
+  inspectPackageManifest,
+} from '../lib/project-detect.js';
 
 const CONFIG_NAME = 'devkit.config.mjs';
-const PACKAGE_MANAGERS = ['npm', 'pnpm', 'yarn', 'bun'];
-const LOCKFILES = {
-  'package-lock.json': 'npm',
-  'npm-shrinkwrap.json': 'npm',
-  'pnpm-lock.yaml': 'pnpm',
-  'yarn.lock': 'yarn',
-  'bun.lock': 'bun',
-  'bun.lockb': 'bun',
-};
 const SCRIPT_GROUPS = [
   { name: 'Tests', scripts: ['test'] },
   { name: 'TypeScript', scripts: ['typecheck', 'type-check', 'check:types'] },
@@ -19,72 +15,30 @@ const SCRIPT_GROUPS = [
   { name: 'Project checks', scripts: ['check'] },
 ];
 
-async function exists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch (error) {
-    if (error.code === 'ENOENT') return false;
-    throw error;
-  }
-}
-
-async function readProjectPackage(cwd) {
-  const packagePath = path.join(cwd, 'package.json');
-  if (!(await exists(packagePath))) return null;
-
-  let source;
-  try {
-    source = await fs.readFile(packagePath, 'utf8');
-  } catch (error) {
-    throw new Error(`Could not read package.json: ${error.message}`);
-  }
-
-  try {
-    const parsed = JSON.parse(source);
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
-  } catch {
-    throw new Error('package.json contains invalid JSON. Fix it before running devkit init so DevKit can detect your project scripts safely.');
-  }
-}
-
-async function detectPackageManager(cwd, packageJson) {
-  const declaredValue = typeof packageJson?.packageManager === 'string'
-    ? packageJson.packageManager.trim()
-    : '';
-  const declared = declaredValue ? declaredValue.split('@')[0] : null;
-
-  if (declared) {
-    if (PACKAGE_MANAGERS.includes(declared)) {
-      return { name: declared, reason: 'package.json packageManager field' };
+function resolvePackageManager(manifest) {
+  if (manifest.declaredPackageManager) {
+    if (SUPPORTED_PACKAGE_MANAGERS.includes(manifest.declaredPackageManager)) {
+      return { name: manifest.declaredPackageManager, reason: 'package.json packageManager field' };
     }
     return { name: 'auto', reason: 'unsupported packageManager field' };
   }
 
-  const found = [];
-  for (const [filename, manager] of Object.entries(LOCKFILES)) {
-    if (await exists(path.join(cwd, filename))) found.push(manager);
+  if (manifest.uniqueManagers.length === 1) {
+    return { name: manifest.uniqueManagers[0], reason: 'lockfile' };
   }
-
-  const unique = [...new Set(found)];
-  if (unique.length === 1) {
-    return { name: unique[0], reason: 'lockfile' };
-  }
-  if (unique.length > 1) {
+  if (manifest.uniqueManagers.length > 1) {
     return { name: 'auto', reason: 'multiple lockfiles' };
   }
-  if (packageJson) {
+  if (manifest.found) {
     return { name: 'npm', reason: 'default Node.js package manager (no lockfile found)' };
   }
   return { name: 'auto', reason: 'no Node.js package manifest found' };
 }
 
-function detectChecks(packageJson, packageManager) {
-  if (!packageJson || packageManager === 'auto') return [];
+function detectChecks(manifest, packageManager) {
+  if (!manifest.parsed || packageManager === 'auto') return [];
 
-  const scripts = packageJson.scripts && typeof packageJson.scripts === 'object'
-    ? packageJson.scripts
-    : {};
+  const scripts = manifest.scripts;
   const checks = [];
 
   for (const group of SCRIPT_GROUPS) {
@@ -141,15 +95,22 @@ export async function runInit({
 } = {}) {
   const configPath = path.join(cwd, CONFIG_NAME);
 
-  if (await exists(configPath)) {
+  if (await fileExists(configPath)) {
     stdout.write(`Found existing ${CONFIG_NAME}. Nothing was changed.\n`);
     stdout.write('Open the file to review or update your existing DevKit settings.\n');
     return 0;
   }
 
-  const packageJson = await readProjectPackage(cwd);
-  const detected = await detectPackageManager(cwd, packageJson);
-  const checks = detectChecks(packageJson, detected.name);
+  const manifest = await inspectPackageManifest(cwd);
+  if (manifest.error) {
+    if (manifest.error.includes('invalid JSON')) {
+      throw new Error('package.json contains invalid JSON. Fix it before running devkit init so DevKit can detect your project scripts safely.');
+    }
+    throw new Error(manifest.error);
+  }
+
+  const detected = resolvePackageManager(manifest);
+  const checks = detectChecks(manifest, detected.name);
   const content = createConfig({ packageManager: detected.name, checks });
 
   if (dryRun) {

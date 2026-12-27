@@ -1,11 +1,13 @@
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { formatDocHint } from '../lib/docs.js';
+import {
+  detectGitState,
+  fileExists,
+  inspectPackageManifest,
+  runCommand,
+} from '../lib/project-detect.js';
 
-const execFileAsync = promisify(execFile);
 const STACK_HINTS = [
   ['react', 'React'],
   ['vue', 'Vue'],
@@ -18,144 +20,55 @@ const STACK_HINTS = [
   ['typescript', 'TypeScript'],
 ];
 
-async function command(file, args, cwd) {
-  try {
-    const result = await execFileAsync(file, args, {
-      cwd,
-      windowsHide: true,
-      maxBuffer: 1024 * 1024,
-      timeout: 5_000,
-    });
-    return { ok: true, stdout: result.stdout.trim(), stderr: result.stderr.trim() };
-  } catch (error) {
-    return {
-      ok: false,
-      code: error.code,
-      stdout: String(error.stdout || '').trim(),
-      stderr: String(error.stderr || error.message || '').trim(),
-    };
-  }
-}
-
 async function readProject(cwd) {
-  const packagePath = path.join(cwd, 'package.json');
-  let packageJson = null;
-
-  try {
-    packageJson = JSON.parse(await fs.readFile(packagePath, 'utf8'));
-  } catch (error) {
-    if (error.code !== 'ENOENT') {
-      return {
-        name: path.basename(cwd),
-        packageManager: 'Not inspected',
-        stack: ['Not inspected'],
-        scripts: [],
-        packageJsonFound: false,
-        error: error instanceof SyntaxError
-          ? 'package.json contains invalid JSON.'
-          : `Could not read package.json: ${error.message}`,
-      };
-    }
+  const manifest = await inspectPackageManifest(cwd);
+  if (manifest.error) {
+    return {
+      name: manifest.name,
+      packageManager: 'Not inspected',
+      stack: ['Not inspected'],
+      scripts: [],
+      packageJsonFound: false,
+      error: manifest.error,
+    };
   }
 
   const dependencies = {
-    ...packageJson?.dependencies,
-    ...packageJson?.devDependencies,
+    ...manifest.dependencies,
+    ...manifest.devDependencies,
   };
   const stack = STACK_HINTS
     .filter(([dependency]) => Object.hasOwn(dependencies, dependency))
     .map(([, label]) => label);
 
-  if (packageJson?.devDependencies?.['@types/node'] || packageJson?.dependencies?.['@types/node']) {
+  if (manifest.devDependencies['@types/node'] || manifest.dependencies['@types/node']) {
     stack.push('Node.js types');
   }
-  if (await fileExists(path.join(cwd, 'tsconfig.json')) && !stack.includes('TypeScript')) {
+  if ((await fileExists(path.join(cwd, 'tsconfig.json'))) && !stack.includes('TypeScript')) {
     stack.push('TypeScript config');
   }
 
-  const packageManager = await detectPackageManager(cwd, packageJson);
-  const scripts = Object.entries(packageJson?.scripts || {})
+  let packageManager = 'Not detected';
+  if (manifest.declaredPackageManager) {
+    packageManager = manifest.declaredPackageManager;
+  } else if (manifest.uniqueManagers.length === 1) {
+    packageManager = manifest.uniqueManagers[0];
+  } else if (manifest.uniqueManagers.length > 1) {
+    packageManager = 'Ambiguous (multiple lockfiles)';
+  } else if (manifest.found) {
+    packageManager = 'npm (default; no lockfile found)';
+  }
+
+  const scripts = Object.entries(manifest.scripts)
     .filter(([, value]) => typeof value === 'string')
     .map(([name, commandText]) => ({ name, command: commandText }));
 
   return {
-    name: typeof packageJson?.name === 'string' && packageJson.name.trim()
-      ? packageJson.name
-      : path.basename(cwd),
+    name: manifest.name,
     packageManager,
     stack: stack.length ? [...new Set(stack)] : ['No common framework detected'],
     scripts,
-    packageJsonFound: Boolean(packageJson),
-  };
-}
-
-async function fileExists(filePath) {
-  try {
-    await fs.access(filePath);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function detectPackageManager(cwd, packageJson) {
-  const declared = typeof packageJson?.packageManager === 'string'
-    ? packageJson.packageManager.split('@')[0]
-    : null;
-  if (declared) return declared;
-
-  const lockfiles = [
-    ['package-lock.json', 'npm'],
-    ['npm-shrinkwrap.json', 'npm'],
-    ['pnpm-lock.yaml', 'pnpm'],
-    ['yarn.lock', 'yarn'],
-    ['bun.lock', 'bun'],
-    ['bun.lockb', 'bun'],
-  ];
-  const found = [];
-  for (const [filename, manager] of lockfiles) {
-    if (await fileExists(path.join(cwd, filename))) found.push(manager);
-  }
-  const unique = [...new Set(found)];
-  if (unique.length === 1) return unique[0];
-  if (unique.length > 1) return 'Ambiguous (multiple lockfiles)';
-  return packageJson ? 'npm (default; no lockfile found)' : 'Not detected';
-}
-
-async function inspectGit(cwd) {
-  const root = await command('git', ['rev-parse', '--show-toplevel'], cwd);
-  if (!root.ok) return { available: false, reason: 'This folder is not inside a Git repository.' };
-
-  const [branchResult, statusResult, upstreamResult] = await Promise.all([
-    command('git', ['branch', '--show-current'], cwd),
-    command('git', ['status', '--porcelain'], cwd),
-    command('git', ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{u}'], cwd),
-  ]);
-
-  if (!branchResult.ok) {
-    return { available: true, root: root.stdout, error: 'Could not determine the current branch.' };
-  }
-
-  const statusLines = statusResult.stdout ? statusResult.stdout.split('\n').filter(Boolean) : [];
-  let sync = { upstream: null, ahead: null, behind: null, note: 'No upstream branch is configured.' };
-
-  if (upstreamResult.ok) {
-    const counts = await command('git', ['rev-list', '--left-right', '--count', `HEAD...${upstreamResult.stdout}`], cwd);
-    if (counts.ok) {
-      const [ahead, behind] = counts.stdout.split(/\s+/).map(Number);
-      sync = { upstream: upstreamResult.stdout, ahead, behind, note: null };
-    } else {
-      sync = { upstream: upstreamResult.stdout, ahead: null, behind: null, note: 'Could not compare with upstream.' };
-    }
-  }
-
-  return {
-    available: true,
-    root: root.stdout,
-    branch: branchResult.stdout || '(detached HEAD)',
-    clean: statusLines.length === 0,
-    changedFiles: statusLines.length,
-    ...sync,
+    packageJsonFound: manifest.found,
   };
 }
 
@@ -164,7 +77,7 @@ async function inspectPullRequest(cwd, git) {
     return { available: false, reason: 'A named Git branch is required to look up its pull request.' };
   }
 
-  const result = await command('gh', [
+  const result = await runCommand('gh', [
     'pr', 'view', '--json',
     'number,title,url,state,isDraft,reviewDecision,mergeStateStatus,mergedAt,baseRefName,headRefName',
   ], cwd);
@@ -288,14 +201,14 @@ async function chooseBranch({ cwd, git, stdin, stdout, stderr }) {
       branchName = `${prefixes[choice]}/${slug}`;
     }
 
-    const valid = await command('git', ['check-ref-format', '--branch', branchName], cwd);
+    const valid = await runCommand('git', ['check-ref-format', '--branch', branchName], cwd);
     if (!valid.ok) {
       stderr.write('That branch name is not valid. No branch was created.\n');
       stderr.write(`${formatDocHint('branchInvalid')}\n`);
       return;
     }
 
-    const exists = await command('git', ['show-ref', '--verify', '--quiet', `refs/heads/${branchName}`], cwd);
+    const exists = await runCommand('git', ['show-ref', '--verify', '--quiet', `refs/heads/${branchName}`], cwd);
     if (exists.ok) {
       stderr.write(`Branch '${branchName}' already exists locally. No branch was created.\n`);
       stderr.write(`${formatDocHint('branchExists')}\n`);
@@ -311,7 +224,7 @@ async function chooseBranch({ cwd, git, stdin, stdout, stderr }) {
       return;
     }
 
-    const created = await command('git', ['switch', '-c', branchName], cwd);
+    const created = await runCommand('git', ['switch', '-c', branchName], cwd);
     if (!created.ok) {
       stderr.write(`Could not create branch: ${created.stderr}\n`);
       return;
@@ -331,7 +244,7 @@ export async function runStart({
   stderr = process.stderr,
 } = {}) {
   const project = await readProject(cwd);
-  const git = await inspectGit(cwd);
+  const git = await detectGitState(cwd, { includeUpstream: true });
   const pullRequest = await inspectPullRequest(cwd, git);
   const report = { project, git, pullRequest };
 

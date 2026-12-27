@@ -7,6 +7,7 @@ import { runPr } from './commands/pr.js';
 import { runSync } from './commands/sync.js';
 import { runAudit } from './commands/audit.js';
 import { runPrepare } from './commands/prepare.js';
+import { runShell } from './commands/shell.js';
 import {
   docKeyForInitError,
   docKeyForVerifyError,
@@ -26,6 +27,7 @@ const COMMANDS = [
   ['commit', 'Review changes and create a conventional commit'],
   ['pr', 'Prepare and submit a pull request after confirmation'],
   ['sync', 'Safely synchronize the local base branch'],
+  ['shell', 'Launch an optional interactive DevKit session until exit'],
 ];
 
 function printHelp() {
@@ -39,8 +41,9 @@ function printHelp() {
   }
   console.log('');
   console.log('Options:');
-  console.log('  -h, --help     Show help for DevKit or a specific command');
-  console.log('  -v, --version  Print the installed DevKit version');
+  console.log('  -h, --help         Show help for DevKit or a specific command');
+  console.log('  -v, --version      Print the installed DevKit version');
+  console.log('  -i, --interactive  Launch an optional interactive DevKit shell until exit');
   console.log('');
   console.log('Quick start (inside any project folder):');
   console.log('  devkit start           Inspect the project and Git state');
@@ -62,11 +65,12 @@ function printInitHelp() {
 }
 
 function printPrepareHelp() {
-  console.log('Usage: devkit prepare [--dry-run] [--apply] [--json] [--pack <name>]');
+  console.log('Usage: devkit prepare [--dry-run] [--diff] [--apply] [--json] [--pack <name>]');
   console.log('');
   console.log('Inspect the repository and preview portable Markdown templates under .agents/skills/.');
   console.log('Existing files are never overwritten. Git is never initialized automatically.');
   console.log('  --dry-run      Preview the plan without writing files');
+  console.log('  --diff         Show unified diffs for locally modified files without writing');
   console.log('  --apply        Write planned new files without an interactive prompt');
   console.log('  --json         Print detection results and the file plan as JSON (no writes)');
   console.log('  --pack <name>  Template pack to plan: general, accessibility, or all (default: all)');
@@ -89,12 +93,13 @@ function printVerifyHelp() {
 }
 
 function printAuditHelp() {
-  console.log('Usage: devkit audit [--json]');
+  console.log('Usage: devkit audit [--json] [--fix]');
   console.log('');
   console.log('Run a read-only project inventory, import/alias/dependency trace,');
   console.log('and prioritized technical-debt report without modifying files.');
   console.log('Never reads or prints secret values from .env files.');
   console.log('  --json  Print machine-readable JSON');
+  console.log('  --fix   Preview safe fixes (e.g. .env.example keys) and apply only after confirmation');
 }
 
 function printCommitHelp() {
@@ -120,6 +125,14 @@ function printSyncHelp() {
   console.log('Keeps your task branches; it never deletes branches or discards commits.');
 }
 
+function printShellHelp() {
+  console.log('Usage: devkit shell');
+  console.log('   or: devkit --interactive (-i)');
+  console.log('');
+  console.log('Start an optional interactive DevKit session in the current directory.');
+  console.log('The session stays open across commands until you type "exit" (or "quit").');
+}
+
 export async function runCli(args = []) {
   const [command, ...options] = args;
 
@@ -131,6 +144,27 @@ export async function runCli(args = []) {
   if (command === 'version' || command === '--version' || command === '-v') {
     console.log(`devkit ${VERSION}`);
     return 0;
+  }
+
+  if (command === 'shell' || command === '--interactive' || command === '-i') {
+    if (options.includes('--help') || options.includes('-h')) {
+      printShellHelp();
+      return 0;
+    }
+    if (options.length) {
+      console.error(`Unknown shell option(s): ${options.join(', ')}`);
+      console.error(formatDocHint('unknownOption'));
+      printShellHelp();
+      return 2;
+    }
+    try {
+      return await runShell({
+        commandRunner: (subArgs) => runCli(subArgs),
+      });
+    } catch (error) {
+      console.error(`devkit shell: ${error.message}`);
+      return 1;
+    }
   }
 
   if (command === 'init') {
@@ -160,6 +194,7 @@ export async function runCli(args = []) {
       return 0;
     }
     let dryRun = false;
+    let diff = false;
     let apply = false;
     let json = false;
     let pack = 'all';
@@ -168,6 +203,7 @@ export async function runCli(args = []) {
     for (let i = 0; i < options.length; i += 1) {
       const opt = options[i];
       if (opt === '--dry-run') dryRun = true;
+      else if (opt === '--diff') diff = true;
       else if (opt === '--apply') apply = true;
       else if (opt === '--json') json = true;
       else if (opt === '--pack') {
@@ -194,8 +230,15 @@ export async function runCli(args = []) {
       return 2;
     }
 
+    if (apply && diff) {
+      console.error('Cannot combine --apply and --diff. --diff is strictly read-only.');
+      console.error(formatDocHint('unknownOption'));
+      printPrepareHelp();
+      return 2;
+    }
+
     try {
-      return await runPrepare({ dryRun, apply, json, pack });
+      return await runPrepare({ dryRun, diff, apply, json, pack });
     } catch (error) {
       if (json) {
         process.stdout.write(`${JSON.stringify({ error: error.message })}\n`);
@@ -260,7 +303,7 @@ export async function runCli(args = []) {
       printAuditHelp();
       return 0;
     }
-    const unknownOptions = options.filter((option) => option !== '--json');
+    const unknownOptions = options.filter((option) => !['--json', '--fix'].includes(option));
     if (unknownOptions.length) {
       console.error(`Unknown audit option(s): ${unknownOptions.join(', ')}`);
       console.error(formatDocHint('unknownOption'));
@@ -268,7 +311,10 @@ export async function runCli(args = []) {
       return 2;
     }
     try {
-      return await runAudit({ json: options.includes('--json') });
+      return await runAudit({
+        json: options.includes('--json'),
+        fix: options.includes('--fix'),
+      });
     } catch (error) {
       if (options.includes('--json')) {
         process.stdout.write(`${JSON.stringify({ error: error.message, docsUrl: docsUrl('technicalDebt') })}\n`);

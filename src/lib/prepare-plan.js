@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { buildTemplates } from './prepare-templates.js';
+import { formatUnifiedDiff } from './line-diff.js';
 
 function normalizeContent(value) {
   return String(value).replace(/\r\n/g, '\n');
@@ -51,6 +52,7 @@ export async function createPreparePlan({ cwd = process.cwd(), detection, packs 
       status: 'skip-modified',
       reason: 'Already exists with local differences. Left untouched to preserve your edits.',
       content: template.content,
+      existingContent: existing,
     });
   }
 
@@ -79,19 +81,33 @@ export async function createPreparePlan({ cwd = process.cwd(), detection, packs 
   };
 }
 
-export function serializePlanForJson(detection, plan) {
+export function serializePlanForJson(detection, plan, { includeDiff = false } = {}) {
   return {
     detection,
     plan: {
       packs: plan.packs,
       summary: plan.summary,
       warnings: plan.warnings,
-      files: plan.actions.map(({ path: filePath, pack, status, reason }) => ({
-        path: filePath,
-        pack,
-        status,
-        reason,
-      })),
+      files: plan.actions.map((item) => {
+        const entry = {
+          path: item.path,
+          pack: item.pack,
+          status: item.status,
+          reason: item.reason,
+        };
+        if (includeDiff) {
+          entry.diff = item.status === 'skip-modified'
+            ? formatUnifiedDiff({
+                filePath: item.path,
+                beforeText: item.existingContent,
+                afterText: item.content,
+                oldLabel: 'local',
+                newLabel: 'template',
+              })
+            : null;
+        }
+        return entry;
+      }),
     },
   };
 }

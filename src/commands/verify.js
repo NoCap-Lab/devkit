@@ -68,7 +68,13 @@ function runCheck(check, cwd, defaultTimeout) {
   });
 }
 
-export async function runVerify({ cwd = process.cwd(), json = false, sequential = false } = {}) {
+export async function runVerify({
+  cwd = process.cwd(),
+  json = false,
+  sequential = false,
+  stdout = process.stdout,
+  stderr = process.stderr,
+} = {}) {
   const config = await loadConfig(cwd);
   const checks = config.checks;
   const results = [];
@@ -92,23 +98,23 @@ export async function runVerify({ cwd = process.cwd(), json = false, sequential 
   };
 
   if (json) {
-    process.stdout.write(`${JSON.stringify({ summary, checks: results }, null, 2)}\n`);
+    stdout.write(`${JSON.stringify({ summary, checks: results }, null, 2)}\n`);
   } else if (results.length === 0) {
-    console.log('No checks configured. Add commands to devkit.config.mjs.');
+    stdout.write('No checks configured. Add commands to devkit.config.mjs.\n');
   } else {
     for (const result of results) {
       const label = result.status === 'passed' ? 'PASS' : result.status.toUpperCase();
-      console.log(`[${label}] ${result.name} (${result.durationMs}ms)`);
+      stdout.write(`[${label}] ${result.name} (${result.durationMs}ms)\n`);
       if (result.status !== 'passed') {
-        if (result.error) console.error(`  ${result.error}`);
-        if (result.stderr.trim()) console.error(result.stderr.trimEnd());
-        if (result.stdout.trim()) console.error(result.stdout.trimEnd());
-        if (result.outputTruncated) console.error('  Output was truncated after 1 MB per stream.');
-        console.error(`  ${formatDocHint(docKeyForCheckFailure(result))}`);
+        if (result.error) stderr.write(`  ${result.error}\n`);
+        if (result.stderr.trim()) stderr.write(`${result.stderr.trimEnd()}\n`);
+        if (result.stdout.trim()) stderr.write(`${result.stdout.trimEnd()}\n`);
+        if (result.outputTruncated) stderr.write('  Output was truncated after 1 MB per stream.\n');
+        stderr.write(`  ${formatDocHint(docKeyForCheckFailure(result))}\n`);
       }
     }
-    console.log('');
-    console.log(`Verify: ${passed}/${summary.total} passed, ${failed} failed (${summary.durationMs}ms total check time)`);
+    stdout.write('\n');
+    stdout.write(`Verify: ${passed}/${summary.total} passed, ${failed} failed (${summary.durationMs}ms total check time)\n`);
   }
 
   return failed === 0 ? 0 : 1;

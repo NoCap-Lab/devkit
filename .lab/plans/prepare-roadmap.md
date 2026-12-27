@@ -61,22 +61,11 @@ fallback when AI tools are unavailable or limited.
       is unavailable, skip the skill and report that clearly.
 - [x] Keep templates as Markdown so they remain readable without DevKit.
 
-## Phase 4: Optional tool configuration (deferred)
-
-Deferred intentionally while editor and MCP config formats continue to churn;
-plain Markdown under `.agents/skills/` stays the portable anchor.
-
-- [ ] Explore optional MCP configuration templates.
-- [ ] Explore optional editor configuration templates.
-- [ ] Document what each configuration enables, what it does not enable,
-      and how to remove it.
-- [ ] Confirm DevKit remains fully usable when these files are absent.
-
-## Phase 5: Safe updates (lightweight skip-first approach)
+## Phase 4: Safe updates (lightweight skip-first approach)
 
 - [x] Detect DevKit-provided files that have local edits (`skip-modified`).
 - [x] Leave modified files untouched without overwriting local changes.
-- [ ] Optionally print an inline diff against the current template.
+- [x] Optionally print an inline diff against the current template (`--diff`).
 - [x] Validate update and cancellation paths in disposable repositories.
 
 ## Architecture notes
@@ -95,6 +84,7 @@ that refactoring is not required to validate Prepare.
 ## Non-goals
 
 - Replacing an editor or plugin system.
+- Generating editor-specific or MCP configuration files (`.agents/skills/` Markdown stays the portable anchor).
 - Requiring an AI assistant.
 - Installing dependencies automatically.
 - Rewriting existing project documentation.

@@ -1,6 +1,6 @@
 {
   "name": "@nocap-lab/devkit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A lightweight, portable CLI for everyday development workflows.",
   "type": "module",
   "bin": {
@@ -22,7 +22,7 @@
     "docs:build": "node scripts/build-docs.js",
     "docs:check": "node scripts/build-docs.js --check",
     "prepublishOnly": "npm run check",
-    "check": "node --check server.js && node --check scripts/build-docs.js && node --check bin/devkit.js && node --check src/cli.js && node --check src/commands/init.js && node --check src/commands/prepare.js && node --check src/commands/start.js && node --check src/commands/commit.js && node --check src/commands/pr.js && node --check src/commands/sync.js && node --check src/commands/verify.js && node --check src/commands/audit.js && node --check src/lib/config.js && node --check src/lib/docs.js && node --check src/lib/prepare-detect.js && node --check src/lib/prepare-templates.js && node --check src/lib/prepare-plan.js",
+    "check": "node --check server.js && node --check scripts/build-docs.js && node --check bin/devkit.js && node --check src/cli.js && node --check src/commands/init.js && node --check src/commands/prepare.js && node --check src/commands/shell.js && node --check src/commands/start.js && node --check src/commands/commit.js && node --check src/commands/pr.js && node --check src/commands/sync.js && node --check src/commands/verify.js && node --check src/commands/audit.js && node --check src/lib/config.js && node --check src/lib/docs.js && node --check src/lib/line-diff.js && node --check src/lib/project-detect.js && node --check src/lib/prepare-detect.js && node --check src/lib/prepare-templates.js && node --check src/lib/prepare-plan.js && node --check src/lib/audit-fix.js && node --check src/lib/audit-scan.js && node --check src/lib/audit-trace.js && node --check src/lib/audit-report.js",
     "test": "node --test"
   },
   "keywords": [

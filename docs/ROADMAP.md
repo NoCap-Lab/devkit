@@ -70,7 +70,7 @@ The goal is one easy entry point in the terminal, with transparent behavior and 
 - [x] Configuration, path, import, and dependency tracing (`devkit audit`).
 - [x] Evidence-based findings with confidence and severity (`devkit audit --json` and terminal output).
 - [x] Plain-language explanations and prioritized remediation plans (`devkit audit`).
-- [ ] Guided, permission-based fixes followed by configured verification (planned next — apply diffs safely in VS Code / locally after review).
+- [x] Guided, permission-based fixes followed by configured verification (`devkit audit --fix` previews diffs, asks `[y/N]`, and runs `devkit verify` automatically when configured).
 
 See [Technical Debt Resolver](./TECHNICAL-DEBT-RESOLVER.md) for the design direction, safety boundaries, and possible implementation phases, and [CLI Reference](./reference/cli.md#devkit-audit) for the full `devkit audit` output format.
 
@@ -78,13 +78,12 @@ This capability should help developers understand the project they have, regardl
 
 ## Repository preparation (`devkit prepare`)
 
-> **Status:** Implemented (Phases 1–3 MVP) for `@nocap-lab/devkit@0.2.0`.
+> **Status:** Implemented (Phases 1–4) for `@nocap-lab/devkit@0.3.0`.
 
 - [x] Read-only detection of Git state, package manifest, `devkit.config.mjs`, docs, editor configs, and existing agent guidance (`devkit prepare --json`).
 - [x] Preview-first file plan with non-Git confirmation choices and safe skip-first handling for locally edited files.
 - [x] Plain-Markdown `.agents/skills/` starter packs (`general` and `accessibility`) with explicit environment boundaries.
-- [ ] Optional inline diff preview for locally modified template files.
-- [ ] Optional editor / MCP templates (deferred while tool formats continue to change).
+- [x] Optional inline diff preview for locally modified template files (`--diff`).
 
 See [CLI Reference](./reference/cli.md#devkit-prepare) for usage and options.
 

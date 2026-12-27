@@ -1,6 +1,6 @@
 # Technical Debt Resolver
 
-**Status:** Phase 1–5 read-only audit implemented via `devkit audit` (zero-dependency, no file edits). Guided, permission-based fixes remain planned.
+**Status:** Phase 1–5 read-only audit (`devkit audit`) and the first guided remediation slice (`devkit audit --fix`) are implemented with zero external dependencies. By default `devkit audit` is strictly read-only; `--fix` previews deterministic fixes (starting with undocumented env key names in `.env.example`), requires `[y/N]` confirmation, and automatically runs `devkit verify` when `devkit.config.mjs` exists.
 
 ## Why it belongs in DevKit
 

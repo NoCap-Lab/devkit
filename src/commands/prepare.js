@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline/promises';
 import { detectRepository } from '../lib/prepare-detect.js';
 import { createPreparePlan, serializePlanForJson } from '../lib/prepare-plan.js';
 import { resolvePacks } from '../lib/prepare-templates.js';
+import { formatUnifiedDiff } from '../lib/line-diff.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -139,6 +140,7 @@ async function applyPlan(cwd, plan, stdout) {
 export async function runPrepare({
   cwd = process.cwd(),
   dryRun = false,
+  diff = false,
   apply = false,
   json = false,
   pack = 'all',
@@ -152,11 +154,35 @@ export async function runPrepare({
   const plan = await createPreparePlan({ cwd, detection, packs });
 
   if (json) {
-    stdout.write(`${JSON.stringify(serializePlanForJson(detection, plan), null, 2)}\n`);
+    stdout.write(`${JSON.stringify(serializePlanForJson(detection, plan, { includeDiff: diff }), null, 2)}\n`);
     return 0;
   }
 
   printDetectionAndPlan(detection, plan, stdout);
+
+  if (diff) {
+    const modified = plan.actions.filter((item) => item.status === 'skip-modified');
+    if (modified.length === 0) {
+      stdout.write('No locally modified template files found (0 skip-modified). Nothing was changed.\n');
+      return 0;
+    }
+
+    stdout.write('DIFF (local -> current template)\n');
+    stdout.write('────────────────────────────────────────\n');
+    for (const item of modified) {
+      const patch = formatUnifiedDiff({
+        filePath: item.path,
+        beforeText: item.existingContent,
+        afterText: item.content,
+        oldLabel: 'local',
+        newLabel: 'template',
+      });
+      stdout.write(patch);
+      stdout.write('\n');
+    }
+    stdout.write('Diff inspection only (--diff). Existing files were left untouched.\n');
+    return 0;
+  }
 
   if (plan.summary.add === 0) {
     stdout.write('No new files need to be added. Nothing was changed.\n');

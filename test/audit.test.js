@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import os from 'node:os';
 import path from 'node:path';
 import fs from 'node:fs/promises';
+import { PassThrough } from 'node:stream';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { runAudit } from '../src/commands/audit.js';
+import { buildSafeFixCandidates } from '../src/lib/audit-fix.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -176,3 +178,156 @@ test('flags large files as needs-context review signals and runs cleanly via CLI
     await fs.rm(cwd, { recursive: true, force: true });
   }
 });
+
+function createInteractiveIo(answers) {
+  const queue = [...answers];
+  const stdin = new PassThrough();
+  const output = [];
+  const errors = [];
+  const stdout = {
+    write: (chunk) => {
+      const text = String(chunk);
+      output.push(text);
+      if (queue.length && /:\s$/.test(text)) {
+        const next = queue.shift();
+        setImmediate(() => stdin.write(`${next}\n`));
+      }
+    },
+  };
+  const stderr = { write: (chunk) => errors.push(String(chunk)) };
+  return { stdin, stdout, stderr, output, errors };
+}
+
+test('buildSafeFixCandidates proposes .env.example key names only and skips already-documented keys', async () => {
+  const cwd = await makeFixture({
+    '.env.example': 'EXISTING_KEY=\n',
+  });
+
+  try {
+    const candidates = await buildSafeFixCandidates({
+      cwd,
+      undocumentedEnvKeys: ['EXISTING_KEY', 'NEW_API_URL', 'NEW_AUTH_SECRET'],
+    });
+    assert.equal(candidates.length, 1);
+    assert.equal(candidates[0].filePath, '.env.example');
+    assert.equal(candidates[0].isNewFile, false);
+    assert.deepEqual(candidates[0].keysAdded, ['NEW_API_URL', 'NEW_AUTH_SECRET']);
+    assert.equal(candidates[0].afterText, 'EXISTING_KEY=\nNEW_API_URL=\nNEW_AUTH_SECRET=\n');
+    assert.match(candidates[0].diff, /^\+NEW_API_URL=$/m);
+    assert.match(candidates[0].diff, /^\+NEW_AUTH_SECRET=$/m);
+  } finally {
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test('audit --fix previews without writing in non-interactive and --json modes, and respects cancel', async () => {
+  const secretValue = 'do-not-leak-secret-9876';
+  const cwd = await makeFixture({
+    'package.json': JSON.stringify({ name: 'fix-preview-demo', type: 'module' }, null, 2),
+    '.env': `API_KEY=${secretValue}\n`,
+    '.gitignore': '.env\n',
+    'src/app.js': 'export const cfg = [process.env.API_KEY, process.env.PUBLIC_URL];\n',
+  });
+
+  try {
+    const nonInteractive = await captureAudit(cwd, { fix: true, interactive: false });
+    assert.equal(nonInteractive.code, 0);
+    assert.match(nonInteractive.output, /FIX PREVIEW/);
+    assert.match(nonInteractive.output, /\+API_KEY=/);
+    assert.match(nonInteractive.output, /\+PUBLIC_URL=/);
+    assert.match(nonInteractive.output, /Preview only \(non-interactive terminal\)\. No files were changed\./);
+    assert.equal(nonInteractive.output.includes(secretValue), false);
+    await assert.rejects(fs.access(path.join(cwd, '.env.example')), { code: 'ENOENT' });
+
+    const jsonCli = await execFileAsync(
+      process.execPath,
+      [path.resolve('bin/devkit.js'), 'audit', '--fix', '--json'],
+      { cwd },
+    );
+    const report = JSON.parse(jsonCli.stdout);
+    assert.equal(report.mode, 'fix-preview');
+    assert.equal(report.fixes.length, 1);
+    assert.equal(report.fixes[0].applied, false);
+    assert.equal(jsonCli.stdout.includes(secretValue), false);
+    await assert.rejects(fs.access(path.join(cwd, '.env.example')), { code: 'ENOENT' });
+
+    const cancelIo = createInteractiveIo(['n']);
+    const cancelCode = await runAudit({
+      cwd,
+      fix: true,
+      interactive: true,
+      stdin: cancelIo.stdin,
+      stdout: cancelIo.stdout,
+      stderr: cancelIo.stderr,
+    });
+    cancelIo.stdin.end();
+    assert.equal(cancelCode, 0);
+    assert.match(cancelIo.output.join(''), /Cancelled\. No files were changed\./);
+    await assert.rejects(fs.access(path.join(cwd, '.env.example')), { code: 'ENOENT' });
+  } finally {
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test('audit --fix applies confirmed edits and runs devkit verify automatically', async () => {
+  const secretValue = 'secret-token-value-never-written';
+  const passDir = await makeFixture({
+    'package.json': JSON.stringify({ name: 'fix-verify-pass', type: 'module' }, null, 2),
+    'devkit.config.mjs': 'export default { checks: [{ name: "Pass", command: "node -e \\"process.exit(0)\\"" }] };\n',
+    '.env': `SERVICE_TOKEN=${secretValue}\n`,
+    '.gitignore': '.env\n',
+    'src/app.js': 'export const token = process.env.SERVICE_TOKEN;\n',
+  });
+
+  const failDir = await makeFixture({
+    'package.json': JSON.stringify({ name: 'fix-verify-fail', type: 'module' }, null, 2),
+    'devkit.config.mjs': 'export default { checks: [{ name: "Fail", command: "node -e \\"process.exit(2)\\"" }] };\n',
+    '.env.example': 'EXISTING=1\n',
+    'src/app.js': 'export const endpoint = process.env.WEBHOOK_URL;\n',
+  });
+
+  try {
+    const passIo = createInteractiveIo(['y']);
+    const passCode = await runAudit({
+      cwd: passDir,
+      fix: true,
+      interactive: true,
+      stdin: passIo.stdin,
+      stdout: passIo.stdout,
+      stderr: passIo.stderr,
+    });
+    passIo.stdin.end();
+
+    assert.equal(passCode, 0);
+    const passOut = passIo.output.join('');
+    assert.match(passOut, /APPLIED FIXES/);
+    assert.match(passOut, /Running devkit verify to validate changes/);
+    assert.match(passOut, /\[PASS\] Pass/);
+    assert.match(passOut, /Verify:\s+Passed/);
+    const createdEnvExample = await fs.readFile(path.join(passDir, '.env.example'), 'utf8');
+    assert.match(createdEnvExample, /^SERVICE_TOKEN=$/m);
+    assert.equal(createdEnvExample.includes(secretValue), false);
+
+    const failIo = createInteractiveIo(['y']);
+    const failCode = await runAudit({
+      cwd: failDir,
+      fix: true,
+      interactive: true,
+      stdin: failIo.stdin,
+      stdout: failIo.stdout,
+      stderr: failIo.stderr,
+    });
+    failIo.stdin.end();
+
+    assert.equal(failCode, 1);
+    const failOut = failIo.output.join('');
+    assert.match(failOut, /\[FAILED\] Fail/);
+    assert.match(failOut, /Verify:\s+Failed \(exit code 1\)/);
+    const updatedEnvExample = await fs.readFile(path.join(failDir, '.env.example'), 'utf8');
+    assert.equal(updatedEnvExample, 'EXISTING=1\nWEBHOOK_URL=\n');
+  } finally {
+    await fs.rm(passDir, { recursive: true, force: true });
+    await fs.rm(failDir, { recursive: true, force: true });
+  }
+});
+
