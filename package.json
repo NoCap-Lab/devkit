@@ -4,7 +4,7 @@
   "description": "A lightweight, portable CLI for everyday development workflows.",
   "type": "module",
   "bin": {
-    "devkit": "./bin/devkit.js"
+    "devkit": "bin/devkit.js"
   },
   "files": [
     "bin/",
@@ -40,7 +40,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/NoCap-Lab/devkit.git"
+    "url": "git+https://github.com/NoCap-Lab/devkit.git"
   },
   "bugs": {
     "url": "https://github.com/NoCap-Lab/devkit/issues"
