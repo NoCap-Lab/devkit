@@ -7,8 +7,10 @@ Use this when publishing `@nocap-lab/devkit` interactively from your Windows ter
 From the repository root (`C:\Users\johnw\devkit`), run:
 
 ```bat
-.\.lab\publish-npm.bat
+npm run publish:npm
 ```
+
+(Or directly: `.\.lab\publish-npm.bat`)
 
 The script:
 1. Checks `npm whoami` and runs `npm login` if needed.
