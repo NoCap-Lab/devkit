@@ -68,6 +68,8 @@ test('previews a plan as JSON in an empty non-Git directory without modifying fi
 
 test('non-interactive run previews without writing unless --apply is passed', async () => {
   await withProject(async (cwd) => {
+    await fs.writeFile(path.join(cwd, 'package.json'), JSON.stringify({ name: 'preview-pkg' }));
+
     let previewOut = '';
     await runPrepare({
       cwd,
@@ -75,6 +77,8 @@ test('non-interactive run previews without writing unless --apply is passed', as
       stdout: { write: (chunk) => { previewOut += chunk; } },
     });
 
+    assert.match(previewOut, /Package manifest\s+Found package\.json/);
+    assert.match(previewOut, /Package manager\s+Not detected \(no lockfile found\)/);
     assert.match(previewOut, /Preview only \(non-interactive terminal\)/);
     await assert.rejects(fs.access(path.join(cwd, '.agents')), { code: 'ENOENT' });
 

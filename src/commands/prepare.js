@@ -31,8 +31,16 @@ function printDetectionAndPlan(detection, plan, stdout) {
   line(
     'Package manifest',
     detection.manifest.found
-      ? `${detection.manifest.error ? detection.manifest.error : `${detection.manifest.packageManager} (${detection.manifest.packageManagerReason})`}`
+      ? (detection.manifest.error ? `Found package.json (${detection.manifest.error})` : 'Found package.json')
       : 'Not found',
+  );
+  line(
+    'Package manager',
+    detection.manifest.found
+      ? (detection.manifest.error
+        ? 'Not inspected'
+        : `${detection.manifest.packageManager} (${detection.manifest.packageManagerReason})`)
+      : 'Not detected',
   );
   line('DevKit config', detection.hasDevkitConfig ? 'Found devkit.config.mjs' : 'Not found');
   line(

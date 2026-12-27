@@ -51,6 +51,20 @@ async function ensureDocsBuilt() {
   }
 }
 
+function redactRoot(text) {
+  if (!text) return text;
+  const variants = new Set([
+    JSON.stringify(ROOT_DIR).slice(1, -1),
+    ROOT_DIR,
+    ROOT_DIR.replaceAll('\\', '/'),
+  ]);
+  let out = text;
+  for (const variant of variants) {
+    if (variant) out = out.replaceAll(variant, '.');
+  }
+  return out;
+}
+
 async function runDevkit(args) {
   try {
     const result = await execFileAsync(process.execPath, [CLI_PATH, ...args], {
@@ -61,14 +75,14 @@ async function runDevkit(args) {
     });
     return {
       exitCode: 0,
-      stdout: result.stdout,
-      stderr: result.stderr,
+      stdout: redactRoot(result.stdout),
+      stderr: redactRoot(result.stderr),
     };
   } catch (error) {
     return {
       exitCode: typeof error.code === 'number' ? error.code : 1,
-      stdout: String(error.stdout || ''),
-      stderr: String(error.stderr || error.message || ''),
+      stdout: redactRoot(String(error.stdout || '')),
+      stderr: redactRoot(String(error.stderr || error.message || '')),
     };
   }
 }
@@ -144,18 +158,18 @@ const CLI_HTML = `<!doctype html>
       <h1>CLI Runner</h1>
       <p>Interactive commands (<code>devkit commit</code> and interactive branch prompts in <code>devkit start</code>) require a terminal TTY. Non-interactive commands run live against this repository below.</p>
       <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin:1rem 0;">
-        <button type="button" class="copy-btn" data-cmd="help">devkit --help</button>
-        <button type="button" class="copy-btn" data-cmd="version">devkit --version</button>
-        <button type="button" class="copy-btn" data-cmd="start">devkit start --json</button>
-        <button type="button" class="copy-btn" data-cmd="init-dry-run">devkit init --dry-run</button>
-        <button type="button" class="copy-btn" data-cmd="prepare-dry-run">devkit prepare --dry-run</button>
-        <button type="button" class="copy-btn" data-cmd="prepare-json">devkit prepare --json</button>
-        <button type="button" class="copy-btn" data-cmd="verify">devkit verify --json</button>
-        <button type="button" class="copy-btn" data-cmd="audit">devkit audit --json</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="help">devkit --help</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="version">devkit --version</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="start">devkit start --json</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="init-dry-run">devkit init --dry-run</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="prepare-dry-run">devkit prepare --dry-run</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="prepare-json">devkit prepare --json</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="verify">devkit verify --json</button>
+        <button type="button" class="copy-btn" style="font-family:var(--font-mono);font-size:0.8rem;padding:0.35rem 0.7rem;" data-cmd="audit">devkit audit --json</button>
       </div>
       <div class="code-block">
         <div class="code-toolbar"><span class="code-lang" id="output-meta">Ready</span></div>
-        <pre><code id="output">Loading devkit --help...</code></pre>
+        <pre style="white-space:pre-wrap;overflow-wrap:anywhere;"><code id="output">Loading devkit --help...</code></pre>
       </div>
     </article>
   </main>
