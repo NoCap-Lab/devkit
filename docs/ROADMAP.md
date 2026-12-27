@@ -76,6 +76,18 @@ See [Technical Debt Resolver](./TECHNICAL-DEBT-RESOLVER.md) for the design direc
 
 This capability should help developers understand the project they have, regardless of how it was created. It must not assume that AI-assisted code is inherently broken, mistake unfamiliar patterns for defects, or make destructive changes automatically. The first implementation inspects and explains before it ever attempts to edit.
 
+## Repository preparation (`devkit prepare`, unreleased)
+
+> **Status:** Implemented on source (Phases 1–3 MVP) and tagged *unreleased* — not yet published in `@nocap-lab/devkit@0.1.0` on npm.
+
+- [x] Read-only detection of Git state, package manifest, `devkit.config.mjs`, docs, editor configs, and existing agent guidance (`devkit prepare --json`).
+- [x] Preview-first file plan with non-Git confirmation choices and safe skip-first handling for locally edited files.
+- [x] Plain-Markdown `.agents/skills/` starter packs (`general` and `accessibility`) with explicit environment boundaries.
+- [ ] Optional inline diff preview for locally modified template files.
+- [ ] Optional editor / MCP templates (deferred while tool formats continue to change).
+
+See [CLI Reference](./reference/cli.md#devkit-prepare-unreleased) for usage and options.
+
 ## Documentation automation
 
 A zero-dependency build script (`scripts/build-docs.js`) and GitHub Actions workflow (`.github/workflows/docs.yml`) are in place to:

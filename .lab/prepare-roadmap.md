@@ -24,44 +24,47 @@ fallback when AI tools are unavailable or limited.
 
 ## Phase 1: Repository detection
 
-- [ ] Detect Git state, package manifest, documentation, editor
+- [x] Detect Git state, package manifest, documentation, editor
       configuration, and existing agent guidance.
-- [ ] Report findings in plain language.
-- [ ] Support machine-readable output for verification, such as
+- [x] Report findings in plain language.
+- [x] Support machine-readable output for verification, such as
       `devkit prepare --json`.
-- [ ] Validate detection in new, existing, and non-Git disposable
+- [x] Validate detection in new, existing, and non-Git disposable
       repositories.
 
 ### Folders without local Git
 
-- [ ] Detect when the target folder is not inside a Git repository.
-- [ ] Report this clearly before proposing any files.
-- [ ] Do not run `git init` automatically.
-- [ ] Offer separate, permission-based choices:
+- [x] Detect when the target folder is not inside a Git repository.
+- [x] Report this clearly before proposing any files.
+- [x] Do not run `git init` automatically.
+- [x] Offer separate, permission-based choices:
       prepare files without Git, initialize Git first, or cancel with
       no changes.
-- [ ] If Git initialization is approved, explain the initial branch and
+- [x] If Git initialization is approved, explain the initial branch and
       files that would be created before writing.
-- [ ] Validate this path in a disposable non-Git folder.
+- [x] Validate this path in a disposable non-Git folder.
 
 ## Phase 2: Preview plan
 
-- [ ] Generate a plan listing files that would be added, skipped, or left
+- [x] Generate a plan listing files that would be added, skipped, or left
       unchanged.
-- [ ] Explain why each file is proposed.
-- [ ] Default to preview or confirmation before writing.
-- [ ] Support safe cancellation with no files changed.
+- [x] Explain why each file is proposed.
+- [x] Default to preview or confirmation before writing.
+- [x] Support safe cancellation with no files changed.
 
 ## Phase 3: Agent guidance templates
 
-- [ ] Define a documented repository location, such as `.agents/skills/`.
-- [ ] Create a small general starter pack.
-- [ ] Create an accessibility starter pack based on focused review skills.
-- [ ] Add environment boundaries to each skill: if a required capability
+- [x] Define a documented repository location, `.agents/skills/`.
+- [x] Create a small general starter pack (`repo-workflow`, `safe-changes`).
+- [x] Create an accessibility starter pack (`accessibility-review`).
+- [x] Add environment boundaries to each skill: if a required capability
       is unavailable, skip the skill and report that clearly.
-- [ ] Keep templates as Markdown so they remain readable without DevKit.
+- [x] Keep templates as Markdown so they remain readable without DevKit.
 
-## Phase 4: Optional tool configuration
+## Phase 4: Optional tool configuration (deferred)
+
+Deferred intentionally while editor and MCP config formats continue to churn;
+plain Markdown under `.agents/skills/` stays the portable anchor.
 
 - [ ] Explore optional MCP configuration templates.
 - [ ] Explore optional editor configuration templates.
@@ -69,24 +72,22 @@ fallback when AI tools are unavailable or limited.
       and how to remove it.
 - [ ] Confirm DevKit remains fully usable when these files are absent.
 
-## Phase 5: Safe updates
+## Phase 5: Safe updates (lightweight skip-first approach)
 
-- [ ] Detect DevKit-provided files that have local edits.
-- [ ] Preview updates without overwriting local changes.
-- [ ] Report conflicts in plain language.
-- [ ] Validate update and cancellation paths in disposable repositories.
+- [x] Detect DevKit-provided files that have local edits (`skip-modified`).
+- [x] Leave modified files untouched without overwriting local changes.
+- [ ] Optionally print an inline diff against the current template.
+- [x] Validate update and cancellation paths in disposable repositories.
 
 ## Architecture notes
 
-Prepare should be implemented as a separate command module, not added to
-an existing large command file.
+Prepare is implemented as a separate command module, not added to an existing
+large command file:
 
-Suggested separation:
-
-- Command flow and confirmation handling
-- Repository detection
-- File planning
-- Template and starter-pack definitions
+- `src/commands/prepare.js` — Command flow and confirmation handling
+- `src/lib/prepare-detect.js` — Repository detection
+- `src/lib/prepare-plan.js` — File planning
+- `src/lib/prepare-templates.js` — Template and starter-pack definitions
 
 Existing commands may reuse these modules later during refactoring, but
 that refactoring is not required to validate Prepare.
@@ -101,7 +102,7 @@ that refactoring is not required to validate Prepare.
 
 ## Validation gate
 
-Before any public release, Prepare should be validated in disposable
+Automated tests in `test/prepare.test.js` validate Prepare in disposable
 repositories covering:
 
 - A new empty directory

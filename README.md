@@ -17,6 +17,7 @@ A lightweight, portable command-line toolkit for everyday development workflows.
 | Command | Status | Purpose |
 | --- | --- | --- |
 | `devkit init` | Available | Create an editable DevKit configuration from the current project |
+| `devkit prepare` | Unreleased | Preview and add portable `.agents/skills/` Markdown templates (not yet in `@nocap-lab/devkit@0.1.0`) |
 | `devkit verify` | Available | Run configured local quality checks |
 | `devkit start` | Available | Show a project briefing, Git status, and optional PR awareness; offer task-branch creation |
 | `devkit commit` | Available | Review changes, choose files to stage, and create a conventional commit |

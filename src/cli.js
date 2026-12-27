@@ -6,6 +6,7 @@ import { runCommit } from './commands/commit.js';
 import { runPr } from './commands/pr.js';
 import { runSync } from './commands/sync.js';
 import { runAudit } from './commands/audit.js';
+import { runPrepare } from './commands/prepare.js';
 import {
   docKeyForInitError,
   docKeyForVerifyError,
@@ -18,6 +19,7 @@ const VERSION = pkg.version;
 
 const COMMANDS = [
   ['init', 'Create a project-level DevKit configuration'],
+  ['prepare', 'Preview and add portable .agents/skills Markdown templates'],
   ['verify', 'Run configured local quality checks'],
   ['audit', 'Inspect project structure, traces, and debt (read-only)'],
   ['start', 'Show a project briefing and offer task-branch setup'],
@@ -57,6 +59,17 @@ function printInitHelp() {
   console.log('Create devkit.config.mjs in the current project directory.');
   console.log('Common package scripts are detected when the package manager is clear.');
   console.log('  --dry-run  Preview the generated config without writing a file');
+}
+
+function printPrepareHelp() {
+  console.log('Usage: devkit prepare [--dry-run] [--apply] [--json] [--pack <name>]');
+  console.log('');
+  console.log('Inspect the repository and preview portable Markdown templates under .agents/skills/.');
+  console.log('Existing files are never overwritten. Git is never initialized automatically.');
+  console.log('  --dry-run      Preview the plan without writing files');
+  console.log('  --apply        Write planned new files without an interactive prompt');
+  console.log('  --json         Print detection results and the file plan as JSON (no writes)');
+  console.log('  --pack <name>  Template pack to plan: general, accessibility, or all (default: all)');
 }
 
 function printStartHelp() {
@@ -137,6 +150,58 @@ export async function runCli(args = []) {
     } catch (error) {
       console.error(`devkit init: ${error.message}`);
       console.error(formatDocHint(docKeyForInitError(error.message)));
+      return 1;
+    }
+  }
+
+  if (command === 'prepare') {
+    if (options.includes('--help') || options.includes('-h')) {
+      printPrepareHelp();
+      return 0;
+    }
+    let dryRun = false;
+    let apply = false;
+    let json = false;
+    let pack = 'all';
+    const unknownOptions = [];
+
+    for (let i = 0; i < options.length; i += 1) {
+      const opt = options[i];
+      if (opt === '--dry-run') dryRun = true;
+      else if (opt === '--apply') apply = true;
+      else if (opt === '--json') json = true;
+      else if (opt === '--pack') {
+        const next = options[i + 1];
+        if (!next || next.startsWith('-')) {
+          console.error('Missing value for --pack. Choose one of: general, accessibility, all.');
+          console.error(formatDocHint('unknownOption'));
+          printPrepareHelp();
+          return 2;
+        }
+        pack = next;
+        i += 1;
+      } else if (opt.startsWith('--pack=')) {
+        pack = opt.slice('--pack='.length);
+      } else {
+        unknownOptions.push(opt);
+      }
+    }
+
+    if (unknownOptions.length) {
+      console.error(`Unknown prepare option(s): ${unknownOptions.join(', ')}`);
+      console.error(formatDocHint('unknownOption'));
+      printPrepareHelp();
+      return 2;
+    }
+
+    try {
+      return await runPrepare({ dryRun, apply, json, pack });
+    } catch (error) {
+      if (json) {
+        process.stdout.write(`${JSON.stringify({ error: error.message })}\n`);
+      } else {
+        console.error(`devkit prepare: ${error.message}`);
+      }
       return 1;
     }
   }

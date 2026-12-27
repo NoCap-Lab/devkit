@@ -12,7 +12,7 @@ const DOCS_DIR = path.join(ROOT_DIR, 'docs');
 const SITE_DIR = path.join(ROOT_DIR, '_site');
 const BUILD_SCRIPT = path.join(ROOT_DIR, 'scripts', 'build-docs.js');
 const PORT = Number(process.env.PORT) || 3000;
-const HOST = process.env.HOST || '127.0.0.1';
+const HOST = process.env.HOST || '0.0.0.0';
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

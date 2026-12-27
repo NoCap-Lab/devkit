@@ -22,6 +22,7 @@ Append `-h` or `--help` to any command to print its command-specific help and ex
 | Command | Options | Interactive | Git | `gh` CLI | `devkit.config.mjs` |
 | --- | --- | --- | --- | --- | --- |
 | `init` | `--dry-run`, `--help` | No | No | No | Creates (never overwrites) |
+| `prepare` *(unreleased)* | `--dry-run`, `--apply`, `--json`, `--pack <name>`, `--help` | Optional | Optional | No | Optional |
 | `start` | `--json`, `--help` | Optional | Optional | Optional | Not used |
 | `verify` | `--json`, `--sequential`, `--help` | No | No | No | Required |
 | `audit` | `--json`, `--help` | No | No | No | Optional |
@@ -72,6 +73,48 @@ devkit init [--dry-run]
 
 - Exits `1` if `package.json` contains invalid JSON or if writing `devkit.config.mjs` fails.
 - Exits `2` if unknown options are supplied.
+
+---
+
+## `devkit prepare` *(unreleased)*
+
+> **Status:** Unreleased — available from repository source, not yet published in `@nocap-lab/devkit@0.1.0` on npm.
+
+Inspect the repository and preview portable plain-Markdown skill templates under `.agents/skills/`. Existing files are never overwritten, and Git is never initialized automatically.
+
+```sh
+devkit prepare [--dry-run] [--apply] [--json] [--pack <name>]
+```
+
+### Options
+
+| Option | Description |
+| --- | --- |
+| `--dry-run` | Print detection results and the file plan without writing files. |
+| `--apply` | Write planned new files without an interactive confirmation prompt. |
+| `--json` | Print detection results and the file plan as JSON (never writes files). |
+| `--pack <name>` | Template pack to plan: `general`, `accessibility`, or `all` (default: `all`). |
+| `-h`, `--help` | Print help for `prepare`. |
+
+### Starter packs
+
+| Pack | Files planned |
+| --- | --- |
+| `general` | `.agents/skills/repo-workflow/SKILL.md`, `.agents/skills/safe-changes/SKILL.md` |
+| `accessibility` | `.agents/skills/accessibility-review/SKILL.md` |
+
+Each `SKILL.md` file is plain Markdown readable without DevKit or an editor plugin and includes an **Environment boundaries** section stating what to skip and report when a capability is unavailable.
+
+### Safety and non-Git folders
+
+- **Preview-first:** Running non-interactively without `--apply` prints the plan and exits `0` without writing any files.
+- **Skip existing files:** Files matching the current template are marked `skip-unchanged`; files with local edits are marked `skip-modified` and left untouched.
+- **Outside Git:** DevKit never runs `git init` automatically. In an interactive terminal, it offers three explicit choices: prepare files without Git, initialize Git first (branch `main`), or cancel with no changes.
+
+### Errors
+
+- Exits `1` if an unknown `--pack` value is provided, if `git init` fails after confirmation, or if writing a file fails.
+- Exits `2` if unknown options are supplied or `--pack` is missing a value.
 
 ---
 

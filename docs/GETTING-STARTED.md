@@ -16,6 +16,7 @@ DevKit is a lightweight command-line toolkit for everyday development workflows.
 | --- | --- |
 | `devkit start` | Get a quick overview of your project, Git status, and available pull request context. |
 | `devkit init` | Generate an editable DevKit configuration for your project. |
+| `devkit prepare` *(unreleased)* | Preview and add portable `.agents/skills/` Markdown templates without overwriting local edits. |
 | `devkit verify` | Run the quality checks configured for your project. |
 | `devkit audit` | Inspect project structure, dependencies, and potential technical debt. |
 | `devkit commit` | Review and stage changes, then create a Git commit interactively. |
