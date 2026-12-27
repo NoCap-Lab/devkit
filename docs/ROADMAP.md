@@ -76,9 +76,9 @@ See [Technical Debt Resolver](./TECHNICAL-DEBT-RESOLVER.md) for the design direc
 
 This capability should help developers understand the project they have, regardless of how it was created. It must not assume that AI-assisted code is inherently broken, mistake unfamiliar patterns for defects, or make destructive changes automatically. The first implementation inspects and explains before it ever attempts to edit.
 
-## Repository preparation (`devkit prepare`, unreleased)
+## Repository preparation (`devkit prepare`)
 
-> **Status:** Implemented on source (Phases 1–3 MVP) and tagged *unreleased* — not yet published in `@nocap-lab/devkit@0.1.0` on npm.
+> **Status:** Implemented (Phases 1–3 MVP) for `@nocap-lab/devkit@0.2.0`.
 
 - [x] Read-only detection of Git state, package manifest, `devkit.config.mjs`, docs, editor configs, and existing agent guidance (`devkit prepare --json`).
 - [x] Preview-first file plan with non-Git confirmation choices and safe skip-first handling for locally edited files.
@@ -86,7 +86,7 @@ This capability should help developers understand the project they have, regardl
 - [ ] Optional inline diff preview for locally modified template files.
 - [ ] Optional editor / MCP templates (deferred while tool formats continue to change).
 
-See [CLI Reference](./reference/cli.md#devkit-prepare-unreleased) for usage and options.
+See [CLI Reference](./reference/cli.md#devkit-prepare) for usage and options.
 
 ## Documentation automation
 

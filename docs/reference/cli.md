@@ -22,7 +22,7 @@ Append `-h` or `--help` to any command to print its command-specific help and ex
 | Command | Options | Interactive | Git | `gh` CLI | `devkit.config.mjs` |
 | --- | --- | --- | --- | --- | --- |
 | `init` | `--dry-run`, `--help` | No | No | No | Creates (never overwrites) |
-| `prepare` *(unreleased)* | `--dry-run`, `--apply`, `--json`, `--pack <name>`, `--help` | Optional | Optional | No | Optional |
+| `prepare` | `--dry-run`, `--apply`, `--json`, `--pack <name>`, `--help` | Optional | Optional | No | Optional |
 | `start` | `--json`, `--help` | Optional | Optional | Optional | Not used |
 | `verify` | `--json`, `--sequential`, `--help` | No | No | No | Required |
 | `audit` | `--json`, `--help` | No | No | No | Optional |
@@ -76,9 +76,7 @@ devkit init [--dry-run]
 
 ---
 
-## `devkit prepare` *(unreleased)*
-
-> **Status:** Unreleased — available from repository source, not yet published in `@nocap-lab/devkit@0.1.0` on npm.
+## `devkit prepare`
 
 Inspect the repository and preview portable plain-Markdown skill templates under `.agents/skills/`. Existing files are never overwritten, and Git is never initialized automatically.
 
