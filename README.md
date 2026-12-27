@@ -171,7 +171,7 @@ Checks run locally on your machine. They do not consume GitHub Actions minutes o
 
 ## Status
 
-Active development (`0.3.0`). Project initialization, repository preparation (`--diff`), local verification, project auditing (`--fix`), guided commits, guided pull requests, safe branch synchronization, and optional interactive shell mode (`devkit shell`) are available.
+Active development (`0.3.1`). Project initialization, repository preparation (`--diff`), local verification, project auditing (`--fix`), guided commits, guided pull requests, safe branch synchronization, and optional interactive shell mode (`devkit shell`) are available.
 
 ## License
 

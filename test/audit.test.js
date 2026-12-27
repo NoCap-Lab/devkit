@@ -331,3 +331,28 @@ test('audit --fix applies confirmed edits and runs devkit verify automatically',
   }
 });
 
+test('ignores Vite built-in import.meta.env properties while still flagging custom variables', async () => {
+  const cwd = await makeFixture({
+    'package.json': JSON.stringify({ name: 'vite-env-demo', type: 'module' }, null, 2),
+    'src/main.tsx': [
+      'if (import.meta.env.PROD && !import.meta.env.DEV && !import.meta.env.SSR) {',
+      '  console.log(import.meta.env.MODE, import.meta.env.BASE_URL, import.meta.env.VITE_API_BASE);',
+      '}',
+    ].join('\n'),
+  });
+
+  try {
+    const { code, output } = await captureAudit(cwd, { json: true });
+    assert.equal(code, 0);
+    const report = JSON.parse(output);
+    assert.deepEqual(report.inventory.envKeys.referencedInCode, ['VITE_API_BASE']);
+    const envFinding = report.findings.find((f) => f.id === 'undocumented-env-var');
+    assert.ok(envFinding);
+    assert.equal(envFinding.evidence.length, 1);
+    assert.match(envFinding.evidence[0].detail, /^VITE_API_BASE /);
+  } finally {
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+

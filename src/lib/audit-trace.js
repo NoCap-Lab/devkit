@@ -148,14 +148,14 @@ export function extractEnvVarNamesFromCode(source) {
   const masked = maskCommentsKeepingNewlines(source);
   const vars = [];
   const patterns = [
-    /\bprocess\.env\.([A-Z_][A-Z0-9_]*)\b/g,
-    /\bprocess\.env\[['"]([A-Z_][A-Z0-9_]*)['"]\]/g,
-    /\bimport\.meta\.env\.([A-Z_][A-Z0-9_]*)\b/g,
+    { regex: /\bprocess\.env\.([A-Z_][A-Z0-9_]*)\b/g, kind: 'process' },
+    { regex: /\bprocess\.env\[['"]([A-Z_][A-Z0-9_]*)['"]\]/g, kind: 'process' },
+    { regex: /\bimport\.meta\.env\.([A-Z_][A-Z0-9_]*)\b/g, kind: 'import.meta' },
   ];
-  for (const regex of patterns) {
+  for (const { regex, kind } of patterns) {
     let match;
     while ((match = regex.exec(masked)) !== null) {
-      vars.push({ name: match[1], line: lineNumberAt(masked, match.index) });
+      vars.push({ name: match[1], line: lineNumberAt(masked, match.index), kind });
     }
   }
   return vars;
@@ -269,6 +269,14 @@ export const STANDARD_ENV_VARS = new Set([
   'DEBUG',
 ]);
 
+export const VITE_BUILTIN_META_ENV_VARS = new Set([
+  'BASE_URL',
+  'DEV',
+  'MODE',
+  'PROD',
+  'SSR',
+]);
+
 export const LARGE_FILE_LINE_THRESHOLD = 500;
 
 export async function traceSourceFiles({
@@ -303,6 +311,7 @@ export async function traceSourceFiles({
     if (!isTestFile) {
       for (const ref of extractEnvVarNamesFromCode(content)) {
         if (STANDARD_ENV_VARS.has(ref.name)) continue;
+        if (ref.kind === 'import.meta' && VITE_BUILTIN_META_ENV_VARS.has(ref.name)) continue;
         if (!envRefs.has(ref.name)) envRefs.set(ref.name, []);
         envRefs.get(ref.name).push({ file: file.relPosix, line: ref.line });
       }

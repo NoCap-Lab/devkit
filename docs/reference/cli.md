@@ -259,7 +259,7 @@ devkit audit [--json] [--fix]
 
 - **Read-only by default:** Without `--fix`, `devkit audit` never edits, creates, deletes, or reorganizes files.
 - **Preview & confirm (`--fix`):** Non-interactive runs (or `--fix --json`) print the proposed diff/plan and exit `0` without writing. Interactive runs require explicit `[y/N]` confirmation before applying edits, then run `devkit verify` automatically when configured.
-- **Never leaks secrets:** Never prints or writes secret values from `.env` files — only extracts key names (appending `KEY=` lines with blank values) and warns if a non-example `.env` file is missing from `.gitignore`.
+- **Never leaks secrets:** Never prints or writes secret values from `.env` files — only extracts key names (appending `KEY=` lines with blank values), ignores standard runtime/Vite built-in flags (`NODE_ENV`, `import.meta.env.{PROD,DEV,MODE,SSR,BASE_URL}`), and warns if a non-example `.env` file is missing from `.gitignore`.
 - Respects default exclusions (`node_modules`, `.git`, `dist`, `build`, `_site`, `.next`, `coverage`, caches) and basic `.gitignore` rules, and skips symlinks.
 - Static tracing does not evaluate runtime expressions or virtual bundler modules; uncertain findings are labeled `needs-review` rather than asserted as defects.
 
