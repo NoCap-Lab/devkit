@@ -173,6 +173,15 @@ Checks run locally on your machine. They do not consume GitHub Actions minutes o
 
 Active development (`0.3.1`). Project initialization, repository preparation (`--diff`), local verification, project auditing (`--fix`), guided commits, guided pull requests, safe branch synchronization, and optional interactive shell mode (`devkit shell`) are available.
 
+## Releases
+
+See [GitHub Releases](https://github.com/NoCap-Lab/devkit/releases) for full release notes, or update your global install with `npm install -g @nocap-lab/devkit@latest`.
+
+- **`v0.3.1`** — Ignores Vite's built-in `import.meta.env` flags (`PROD`, `DEV`, `MODE`, `SSR`, `BASE_URL`) during `devkit audit` env-key tracing so only custom application variables are flagged.
+- **`v0.3.0`** — Added `devkit audit --fix` (`.env.example` key preview, `[y/N]` confirmation, and automatic `devkit verify`), `devkit prepare --diff` for locally modified skills, optional persistent interactive shell (`devkit shell` / `-i` / `--interactive`), and shared project detection.
+- **`v0.2.0`** — Added `devkit prepare` (`--dry-run`, `--apply`, `--json`, `--pack`) to scaffold portable `.agents/skills/` Markdown packs without overwriting local edits or auto-initializing Git.
+- **`v0.1.0`** — Initial `@nocap-lab/devkit` npm release with `init`, `start`, `verify`, `audit`, `commit`, `pr`, `sync`, and the DevKit Handbook.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
