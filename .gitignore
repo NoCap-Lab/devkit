@@ -4,3 +4,4 @@ _site/
 .aistudio/
 .DS_Store
 *.log
+.env
